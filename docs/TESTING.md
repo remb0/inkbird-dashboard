@@ -2,7 +2,7 @@
 
 `python3 scripts/test_cook.py` covers the model profiles, the 30-second hold, interruption and recovery, snooze deduplication, obsolete action IDs and pending reminder deadlines. `python3 scripts/test_notifications.py` covers the notification routes and their availability checks.
 
-To publish a version, run **Actions → Publish dashboard release** on `main` and enter the changelog version without the `v` prefix. The workflow re-runs validation, checks the frontend and package version markers, and attaches the YAML package to the GitHub release.
+To publish a version, run **Actions → Publish dashboard release** on `main` and enter the changelog version without the `v` prefix. The workflow re-runs validation, checks the frontend and package version markers, and attaches the JavaScript bundle and YAML package to the GitHub release. When a release has attachments, HACS downloads those assets for dashboard plugins, so the exact filename declared by `hacs.json` must be among them.
 
 ## Release 1.5.0
 

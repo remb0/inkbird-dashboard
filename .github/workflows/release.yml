@@ -29,10 +29,12 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Verify the version and extract release notes
+        id: release_files
         env:
           RELEASE_VERSION: ${{ inputs.version }}
         run: |
           python3 - <<'PY'
+          import json
           import os
           from pathlib import Path
           import re
@@ -45,9 +47,11 @@ jobs:
           if not latest or latest[1] != version or not latest[2].strip():
               raise SystemExit("The requested version must be the latest documented version")
 
+          filename = json.loads(Path("hacs.json").read_text())["filename"]
+          bundle = Path("dist") / filename
           expected = {
               "README.md": f"/badge/version-{version}-",
-              "dist/inkbird-bbq-strategy.js": f'const VERSION = "{version}";',
+              bundle: f'const VERSION = "{version}";',
               "dashboard/bbq-dashboard.yaml": f"set frontend = '{version}'",
               "packages/inkbird_bbq.yaml": f'unique_id: bbq_package_version\n        state: "{version}"',
           }
@@ -55,16 +59,20 @@ jobs:
               if marker not in Path(filename).read_text():
                   raise SystemExit(f"{filename} does not match v{version}")
           Path(os.environ["RUNNER_TEMP"], "inkbird-release-notes.md").write_text(latest[2].strip() + "\n")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              output.write(f"bundle={bundle}\n")
           PY
 
-      - name: Publish GitHub release and package
+      - name: Publish GitHub release with HACS bundle and YAML package
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_VERSION: ${{ inputs.version }}
+          HACS_BUNDLE: ${{ steps.release_files.outputs.bundle }}
         run: |
           gh release create "v${RELEASE_VERSION}" \
             --target "$GITHUB_SHA" \
             --title "Inkbird BBQ Dashboard v${RELEASE_VERSION}" \
             --notes-file "$RUNNER_TEMP/inkbird-release-notes.md" \
             --latest \
+            "$HACS_BUNDLE" \
             packages/inkbird_bbq.yaml
