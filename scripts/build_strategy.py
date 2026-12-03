@@ -56,6 +56,7 @@ JS = '''// Inkbird BBQ Dashboard — Lovelace dashboard strategy
 // Requires the button-card, card-mod and mini-graph-card frontend cards.
 
 const TEMPLATE = __TEMPLATE__;
+const VERSION = "__VERSION__";
 
 const AREA_TOKEN = "__AREA_TOKEN__";
 const DEVICE_TOKEN = "__DEVICE_TOKEN__";
@@ -241,7 +242,7 @@ class InkbirdBbqDashboardStrategy extends HTMLElement {
 customElements.define("ll-strategy-dashboard-inkbird-bbq", InkbirdBbqDashboardStrategy);
 
 // eslint-disable-next-line no-console
-console.info("%c INKBIRD-BBQ-STRATEGY %c __VERSION__ ",
+console.info("%c INKBIRD-BBQ-STRATEGY %c " + VERSION + " ",
   "color:#f5ede4;background:#ff6a2c;font-weight:700",
   "color:#ff6a2c;background:#211b16");
 '''

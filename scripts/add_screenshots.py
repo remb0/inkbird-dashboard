@@ -29,8 +29,10 @@ END = "<!-- SCREENSHOTS:END -->"
 # filename -> caption, in the order they should appear
 WANTED = [
     ("cook-control.png", "Cook Control — live probe gauges, alerts and recipe presets"),
+    ("cook-control-mobile.png", "Cook Control on a phone — probe cards and reading age"),
     ("probes.png", "Probes — compact model-aware channel lists and history"),
     ("settings.png", "Settings — device health, alerts, announcements and setup"),
+    ("settings-notifications.png", "Settings — native Alexa and TV text notifications"),
 ]
 
 PLACEHOLDER = (

@@ -31,7 +31,7 @@ button_card_templates:
             var eRate   = 'sensor.bbq_probe_' + n + '_rate';
             var _g = function(e){ var o = states[e]; return o ? o.state : undefined; };
             var s = _g(eState) || 'idle';
-            var col = s==='ready' ? '#238458' : s==='close' ? '#b85a27' : s==='heating' ? '#946e16' : '#88988d';
+            var col = s==='ready' ? '#238458' : (s==='close' || s==='stale') ? '#b85a27' : s==='heating' ? '#946e16' : '#88988d';
             return '3px solid ' + col;
           ]]]
       - background: |
@@ -92,9 +92,9 @@ button_card_templates:
           var eRate   = 'sensor.bbq_probe_' + n + '_rate';
           var _g = function(e){ var o = states[e]; return o ? o.state : undefined; };
           var s = _g(eState) || 'idle';
-          var col = s==='ready' ? '#238458' : s==='close' ? '#b85a27' : s==='heating' ? '#946e16' : '#88988d';
+          var col = s==='ready' ? '#238458' : (s==='close' || s==='stale') ? '#b85a27' : s==='heating' ? '#946e16' : '#88988d';
           var name = _g(eName);
-          var label = s==='ready' ? 'Ready' : s==='close' ? 'Almost there' : s==='heating' ? 'Heating' : 'Not connected';
+          var label = s==='ready' ? 'Ready' : s==='close' ? 'Almost there' : s==='heating' ? 'Heating' : s==='stale' ? 'Stale reading' : 'Not connected';
           var bv = parseInt(_g(eBatt));
           var bok = !isNaN(bv);
           var bcol = !bok ? '#88988d' : bv < 20 ? '#b8453d' : bv < 40 ? '#946e16' : '#238458';
@@ -128,7 +128,7 @@ button_card_templates:
           var eRate   = 'sensor.bbq_probe_' + n + '_rate';
           var _g = function(e){ var o = states[e]; return o ? o.state : undefined; };
           var s = _g(eState) || 'idle';
-          var col = s==='ready' ? '#238458' : s==='close' ? '#b85a27' : s==='heating' ? '#946e16' : '#88988d';
+          var col = s==='ready' ? '#238458' : (s==='close' || s==='stale') ? '#b85a27' : s==='heating' ? '#946e16' : '#88988d';
           var connected = s !== 'idle';
           var tip = connected ? col : '#88988d';
           var glow = connected ? `filter:drop-shadow(0 0 4px ${col})` : '';
@@ -165,8 +165,8 @@ button_card_templates:
           var eState  = 'sensor.bbq_probe_' + n + '_status';
           var _g = function(e){ var o = states[e]; return o ? o.state : undefined; };
           var choice = _g('input_select.inkbird_dashboard_model') || 'Auto';
-          var profile = _g('sensor.inkbird_int_14_configured_model_profile') || '';
-          var model = _g('sensor.inkbird_int_14_configured_model') || '';
+          var profile = _g(pfx + '_configured_model_profile') || _g('sensor.inkbird_int_14_configured_model_profile') || '';
+          var model = _g(pfx + '_configured_model') || _g('sensor.inkbird_int_14_configured_model') || '';
           var bw = choice === 'INT-14-BW' || (choice === 'Auto' && (profile === 'int14_bw' || (model.includes('14-BW') && !model.includes('14S'))));
           var eCtrl   = 'sensor.bbq_probe_' + n + '_control_temperature';
           var eDirect = pfx + '_probe_' + n + '_' + (bw ? 'internal' : 'food_4') + '_temperature';
@@ -176,7 +176,7 @@ button_card_templates:
           if (isNaN(t)) t = _gVal(eDirect);
           if (isNaN(t)) t = _gVal(eAlt);
           var s = _g(eState) || 'idle';
-          var col = s==='ready' ? '#238458' : s==='close' ? '#b85a27' : s==='heating' ? '#946e16' : '#88988d';
+          var col = s==='ready' ? '#238458' : (s==='close' || s==='stale') ? '#b85a27' : s==='heating' ? '#946e16' : '#88988d';
           var g = parseFloat(_g(eTarget));
           var amb = 22, connected = !isNaN(t);
           var pct = !connected || !Number.isFinite(g) ? 0
@@ -214,8 +214,8 @@ button_card_templates:
           var eRate   = 'sensor.bbq_probe_' + n + '_rate';
           var _g = function(e){ var o = states[e]; return o ? o.state : undefined; };
           var choice = _g('input_select.inkbird_dashboard_model') || 'Auto';
-          var profile = _g('sensor.inkbird_int_14_configured_model_profile') || '';
-          var model = _g('sensor.inkbird_int_14_configured_model') || '';
+          var profile = _g(pfx + '_configured_model_profile') || _g('sensor.inkbird_int_14_configured_model_profile') || '';
+          var model = _g(pfx + '_configured_model') || _g('sensor.inkbird_int_14_configured_model') || '';
           var bw = choice === 'INT-14-BW' || (choice === 'Auto' && (profile === 'int14_bw' || (model.includes('14-BW') && !model.includes('14S'))));
           var eCtrl   = 'sensor.bbq_probe_' + n + '_control_temperature';
           var eDirect = pfx + '_probe_' + n + '_' + (bw ? 'internal' : 'food_4') + '_temperature';
@@ -225,19 +225,23 @@ button_card_templates:
           if (isNaN(t)) t = _gVal(eDirect);
           if (isNaN(t)) t = _gVal(eAlt);
           var s = _g(eState) || 'idle';
-          var col = s==='ready' ? '#238458' : s==='close' ? '#b85a27' : s==='heating' ? '#946e16' : '#88988d';
+          var col = s==='ready' ? '#238458' : (s==='close' || s==='stale') ? '#b85a27' : s==='heating' ? '#946e16' : '#88988d';
           var g = parseFloat(_g(eTarget));
           var connected = !isNaN(t);
           var uf = (_g('input_select.inkbird_unit')||'').indexOf('F') >= 0;
           var us = uf ? '\u00b0F' : '\u00b0C';
           var cv = function(c){ return uf ? Math.round(c*9/5+32) : Math.round(c*10)/10; };
           var togo = uf ? Math.round((g-t)*9/5) : Math.round((g-t)*10)/10;
-          var footer = !connected ? 'Insert a probe to begin'
+          var reading = states['sensor.bbq_probe_' + n + '_reading'];
+          var age = reading?.attributes?.age_minutes;
+          var ageLabel = age == null ? '' : age < 1 ? 'Last reading < 1 min ago' : 'Last reading ' + age + ' min ago';
+          var waiting = reading && ['stale', 'waiting'].includes(reading.state);
+          var footer = waiting ? 'Waiting for a fresh reading' : !connected ? 'Insert a probe to begin'
             : (s==='ready' ? 'Reached target \u2014 resting'
             : Math.max(0, togo) + '\u00b0 to go');
           var rate = parseFloat(_g(eRate));
           var eta = '';
-          if (connected && s !== 'ready' && !isNaN(rate) && rate > 0.5 && g > t) {
+          if (connected && !waiting && s !== 'ready' && !isNaN(rate) && rate > 0.5 && g > t) {
             var mins = Math.round((g - t) / rate * 60);
             if (mins > 0 && mins <= 1440) {
               var hh = Math.floor(mins/60), mm = mins % 60;
@@ -249,6 +253,7 @@ button_card_templates:
           return `<div style="display:flex;flex-direction:column;gap:9px;font-family:system-ui">
             <div style="font-size:.78rem;color:var(--secondary-text-color)">${footer}</div>
             <div style="display:flex;gap:10px;align-items:center;font-size:.72rem;color:var(--secondary-text-color)"><span>${primary}</span><span style="font-family:ui-monospace,monospace;color:${col}">${trend}</span></div>
+            ${ageLabel ? `<div style="font-size:.72rem;color:var(--secondary-text-color)">${ageLabel}</div>` : ''}
             ${eta ? `<div style="font-family:ui-monospace,monospace;font-size:.74rem;color:${col}">${eta}</div>` : ''}
           </div>`;
         ]]]
@@ -1730,6 +1735,10 @@ views:
         name: Battery threshold
       - entity: input_boolean.bbq_stall_alerts
         name: Stall alerts
+      - entity: input_boolean.bbq_stale_alerts
+        name: Stale probe alerts
+      - entity: input_number.bbq_stale_minutes
+        name: Reading age limit (minutes)
       - entity: input_number.bbq_snooze_minutes
         name: Snooze duration
       - entity: input_text.bbq_notify_service
@@ -1765,6 +1774,14 @@ views:
         tap_action:
           action: perform-action
           perform_action: script.bbq_refresh_media_targets
+    - type: button
+      name: End selected probe's cook
+      icon: mdi:stop-circle-outline
+      tap_action:
+        action: perform-action
+        perform_action: script.bbq_end_selected_cook
+        confirmation:
+          text: End the cook for the active probe and cancel its pending reminders?
   - type: grid
     cards:
     - type: conditional
@@ -1809,6 +1826,16 @@ views:
       heading: Setup and credits
       heading_style: title
       icon: mdi:wrench-outline
+    - type: markdown
+      entity_id: sensor.bbq_package_version
+      content: |
+        {% set frontend = '1.5.0' %}
+        {% set package = states('sensor.bbq_package_version') %}
+        **Dashboard** {{ frontend }} · **YAML package** {{ package if has_value('sensor.bbq_package_version') else 'missing or older than 1.5.0' }}
+
+        {% if package != frontend %}
+        **Package update required.** Install the [matching YAML package](https://github.com/remb0/inkbird-dashboard/releases/download/v{{ frontend }}/inkbird_bbq.yaml) and follow the [upgrade instructions](https://github.com/remb0/inkbird-dashboard#upgrade-the-yaml-package).
+        {% endif %}
     - type: entities
       title: null
       show_header_toggle: false

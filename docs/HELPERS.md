@@ -88,7 +88,9 @@ Everything that reads the helper falls back to the repo default if it is empty o
 | `input_number.bbq_battery_threshold` | Number, 5–50 % | The level the warning fires below. The trigger follows the sensor prefix helper and updates when this value changes |
 | `input_boolean.bbq_stall_alerts` | Toggle | Silences stall detection |
 | `input_number.bbq_snooze_minutes` | Number, 5–60 min | How long Snooze waits before re-notifying. Also sets the button's label, so the phone shows "Snooze 20 min" |
-| `input_number.bbq_rest_minutes` | Number, 0–120 min | Rest reminder after a probe hits its target. **0 switches it off** — the automation has a `numeric_state above: 0` condition, so it never even starts a delay |
+| `input_number.bbq_rest_minutes` | Number, 0–120 min | Rest reminder after a probe hits its target. **0 switches it off** |
+| `input_number.bbq_stale_minutes` | Number, 2–30 min | Maximum age for the last probe reading. The cook check runs once per minute |
+| `input_boolean.bbq_stale_alerts` | Toggle, off by default | Send one stale-reading notification per interruption per active probe |
 | `input_boolean.bbq_show_help` | Toggle | Reveals the explanatory paragraph under Alerts, Spoken announcements and Setup. With it off those sections show controls only |
 | `input_select.bbq_style` | Default / Transparent | Light sage card look on Cook Control. Transparent uses translucent white cards and blur over a background image. Changes apply without a reload |
 | `input_select.bbq_accent` | Ember / Blue / Green / Purple / Red / Teal | Accent for recipe temperatures, sparklines and the custom-recipe Apply button. Probe status colours stay semantic |
@@ -174,7 +176,9 @@ Fields: `title`, `message`, `tag`, and optional `actions` and `tts_message`. See
 
 | Automation | Fires when | Gated by |
 |---|---|---|
-| **BBQ probe reached target** | A status sensor goes to `ready` | — always on |
+| **BBQ probe reaches target** | A status sensor stays `ready` for 30 seconds | Fresh readings and no previous ready alert for this cook |
+| **BBQ check probe freshness and pending reminders** | Once per minute | A cook has started. Stale-reading warnings additionally require their Settings toggle |
+| **BBQ start cook when target changes** | The probe's target is edited | The target actually changed |
 | **BBQ probe battery low** | A probe battery drops below the threshold | `input_boolean.bbq_battery_alerts` |
 | **BBQ probe stalled** | A rate sensor sits between −1 and +1 °C/h for 45 minutes *and* the probe is still `heating` | `input_boolean.bbq_stall_alerts` |
 | **BBQ notification action** | You tap Snooze or Dismiss on a phone notification | — |
@@ -193,10 +197,12 @@ The ready notification carries two action buttons:
 
 | Button | Action id | Effect |
 |---|---|---|
-| Snooze *N* min | `BBQ_SNOOZE_<probe>` | Clears the notification, waits `input_number.bbq_snooze_minutes`, re-sends **only if the probe is still `ready`** |
-| Dismiss | `BBQ_DISMISS_<probe>` | Clears the persistent notification and the tagged mobile notification |
+| Snooze *N* min | `BBQ_SNOOZE_<probe>_<notice>` | Clears the notification and sets one reminder deadline |
+| Dismiss | `BBQ_DISMISS_<probe>_<notice>` | Clears the persistent and mobile copies without cancelling the rest reminder |
 
-The probe number is encoded in the action id so one handler covers all four. Snooze clears both copies before waiting. Re-using the `tag` means a re-notification replaces the old one rather than stacking up.
+The four internal `input_text.bbq_cook_N` helpers store the session state and deadlines across Home Assistant restarts. A reminder becomes eligible again on the next minute check with fresh data. It is sent if the probe is still ready. A replacement alert has a new action ID, so duplicate taps and buttons from earlier cooks are ignored.
+
+A probe starts its first cook when it reports a reading. Apply a preset, apply a custom recipe or change the target to start a new cook. End the selected probe's cook in **Settings → Alerts and announcements** to cancel pending reminders before putting the probe away.
 
 ---
 

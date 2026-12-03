@@ -110,4 +110,21 @@ writable.states['switch.inkbird_int_14_sound'] = { state: 'on' };
 const writableCfg = await Strategy.generate({}, writable);
 check('writable sound injected', JSON.stringify(writableCfg).includes('switch.inkbird_int_14_sound'), true);
 
+const sideSource = bwConfig.button_card_templates.inkbird_probe.custom_fields.side
+  .trim().replace(/^\[\[\[|\]\]\]$/g, '');
+const probeSide = new Function('states', 'variables', sideSource);
+const dashboardHass = bwHass();
+const reading = dashboardHass.states['sensor.bbq_probe_1_reading'] = {
+  state: 'fresh',
+  attributes: { age_minutes: 0 },
+};
+const probeVariables = { num: 1, prefix: 'sensor.kitchen_inkbird_int_14' };
+const fresh = probeSide(dashboardHass.states, probeVariables);
+check('fresh probe shows ETA', fresh.includes('≈'), true);
+reading.state = 'stale';
+reading.attributes.age_minutes = 4;
+const stale = probeSide(dashboardHass.states, probeVariables);
+check('stale probe hides ETA', stale.includes('≈'), false);
+check('stale probe shows last reading age', stale.includes('Last reading 4 min ago'), true);
+
 process.exit(failed ? 1 : 0);

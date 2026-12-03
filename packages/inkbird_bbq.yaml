@@ -54,6 +54,20 @@ input_text:
     name: Probe 4 name
     max: 100
 
+  # Internal cook state and pending reminder deadlines.
+  bbq_cook_1:
+    name: BBQ probe 1 cook state
+    max: 255
+  bbq_cook_2:
+    name: BBQ probe 2 cook state
+    max: 255
+  bbq_cook_3:
+    name: BBQ probe 3 cook state
+    max: 255
+  bbq_cook_4:
+    name: BBQ probe 4 cook state
+    max: 255
+
   # Name typed into the custom-recipe form on Cook Control.
   bbq_custom_name:
     name: BBQ custom recipe name
@@ -81,6 +95,14 @@ input_text:
 
 
 input_number:
+  bbq_stale_minutes:
+    name: BBQ stale reading threshold
+    min: 2
+    max: 30
+    step: 1
+    unit_of_measurement: min
+    mode: box
+
   inkbird_target_1:
     name: Probe 1 target
     icon: mdi:thermometer-alert
@@ -169,6 +191,10 @@ input_number:
     mode: slider
 
 input_boolean:
+  bbq_stale_alerts:
+    name: BBQ stale reading alerts
+    icon: mdi:timer-alert-outline
+
   bbq_battery_alerts:
     name: BBQ battery alerts
     icon: mdi:battery-alert
@@ -322,6 +348,10 @@ sensor:
 # ----------------------------------------------------------------------------
 template:
   - sensor:
+      - name: BBQ Package Version
+        unique_id: bbq_package_version
+        state: "1.5.0"
+
       # Stable, model-aware sources used by Cook Control, alerts and rates.
       # INT-14-BW exposes Internal + Ambient; INT-14S-BW exposes Food 1-4 +
       # Ambient and Food 4 is the community-validated tip channel.
@@ -333,9 +363,13 @@ template:
           {% set p = states('input_text.inkbird_sensor_prefix') %}
           {% set p = p if p not in ['unknown', 'unavailable', ''] else 'sensor.' ~ 'overig_inkbird_int_14' %}
           {% set choice = states('input_select.inkbird_dashboard_model') %}
-          {% set profile = states('sensor.inkbird_int_14_configured_model_profile') %}
-          {% set model = states('sensor.inkbird_int_14_configured_model') %}
-          {% set bw = choice == 'INT-14-BW' or (choice == 'Auto' and (profile == 'int14_bw' or ('14-BW' in model and '14S' not in model))) %}
+          {% set profile_id = p ~ '_configured_model_profile' %}
+          {% set profile = states(profile_id) if has_value(profile_id) else states('sensor.inkbird_int_14_configured_model_profile') %}
+          {% set model_id = p ~ '_configured_model' %}
+          {% set model = states(model_id) if has_value(model_id) else states('sensor.inkbird_int_14_configured_model') %}
+          {% set infer_bw = profile in ['unknown', 'unavailable'] and model in ['unknown', 'unavailable']
+                            and has_value(p ~ '_probe_1_internal_temperature') and not has_value(p ~ '_probe_1_food_4_temperature') %}
+          {% set bw = choice == 'INT-14-BW' or (choice == 'Auto' and (profile == 'int14_bw' or ('14-BW' in model and '14S' not in model) or infer_bw)) %}
           {% set e1 = p ~ '_probe_1_' ~ ('internal' if bw else 'food_4') ~ '_temperature' %}
           {% set e2 = p ~ '_probe_1_food_1_temperature' %}
           {{ states(e1) not in ['unknown', 'unavailable', ''] or states(e2) not in ['unknown', 'unavailable', ''] }}
@@ -343,14 +377,34 @@ template:
           {% set p = states('input_text.inkbird_sensor_prefix') %}
           {% set p = p if p not in ['unknown', 'unavailable', ''] else 'sensor.' ~ 'overig_inkbird_int_14' %}
           {% set choice = states('input_select.inkbird_dashboard_model') %}
-          {% set profile = states('sensor.inkbird_int_14_configured_model_profile') %}
-          {% set model = states('sensor.inkbird_int_14_configured_model') %}
-          {% set bw = choice == 'INT-14-BW' or (choice == 'Auto' and (profile == 'int14_bw' or ('14-BW' in model and '14S' not in model))) %}
+          {% set profile_id = p ~ '_configured_model_profile' %}
+          {% set profile = states(profile_id) if has_value(profile_id) else states('sensor.inkbird_int_14_configured_model_profile') %}
+          {% set model_id = p ~ '_configured_model' %}
+          {% set model = states(model_id) if has_value(model_id) else states('sensor.inkbird_int_14_configured_model') %}
+          {% set infer_bw = profile in ['unknown', 'unavailable'] and model in ['unknown', 'unavailable']
+                            and has_value(p ~ '_probe_1_internal_temperature') and not has_value(p ~ '_probe_1_food_4_temperature') %}
+          {% set bw = choice == 'INT-14-BW' or (choice == 'Auto' and (profile == 'int14_bw' or ('14-BW' in model and '14S' not in model) or infer_bw)) %}
           {% set e1 = p ~ '_probe_1_' ~ ('internal' if bw else 'food_4') ~ '_temperature' %}
           {% set e2 = p ~ '_probe_1_food_1_temperature' %}
           {% set e = e1 if states(e1) not in ['unknown', 'unavailable', ''] else e2 %}
           {% set v = states(e) | float(0) %}
           {{ ((v - 32) * 5 / 9) | round(2) if state_attr(e, 'unit_of_measurement') in ['°F', 'F'] else v }}
+        attributes:
+          source_entity: >
+            {% set p = states('input_text.inkbird_sensor_prefix') %}
+            {% set p = p if p not in ['unknown', 'unavailable', ''] else 'sensor.' ~ 'overig_inkbird_int_14' %}
+            {% set choice = states('input_select.inkbird_dashboard_model') %}
+            {% set profile_id = p ~ '_configured_model_profile' %}
+            {% set profile = states(profile_id) if has_value(profile_id) else states('sensor.inkbird_int_14_configured_model_profile') %}
+            {% set model_id = p ~ '_configured_model' %}
+            {% set model = states(model_id) if has_value(model_id) else states('sensor.inkbird_int_14_configured_model') %}
+            {% set infer_bw = profile in ['unknown', 'unavailable'] and model in ['unknown', 'unavailable']
+                              and has_value(p ~ '_probe_1_internal_temperature') and not has_value(p ~ '_probe_1_food_4_temperature') %}
+            {% set bw = choice == 'INT-14-BW' or (choice == 'Auto' and (profile == 'int14_bw' or ('14-BW' in model and '14S' not in model) or infer_bw)) %}
+            {% set e1 = p ~ '_probe_1_' ~ ('internal' if bw else 'food_4') ~ '_temperature' %}
+            {% set e2 = p ~ '_probe_1_food_1_temperature' %}
+            {% set e = e1 if states(e1) not in ['unknown', 'unavailable', ''] else e2 %}
+            {{ e }}
 
       - name: BBQ Probe 2 Control Temperature
         unique_id: bbq_probe_2_control_temperature
@@ -360,9 +414,13 @@ template:
           {% set p = states('input_text.inkbird_sensor_prefix') %}
           {% set p = p if p not in ['unknown', 'unavailable', ''] else 'sensor.' ~ 'overig_inkbird_int_14' %}
           {% set choice = states('input_select.inkbird_dashboard_model') %}
-          {% set profile = states('sensor.inkbird_int_14_configured_model_profile') %}
-          {% set model = states('sensor.inkbird_int_14_configured_model') %}
-          {% set bw = choice == 'INT-14-BW' or (choice == 'Auto' and (profile == 'int14_bw' or ('14-BW' in model and '14S' not in model))) %}
+          {% set profile_id = p ~ '_configured_model_profile' %}
+          {% set profile = states(profile_id) if has_value(profile_id) else states('sensor.inkbird_int_14_configured_model_profile') %}
+          {% set model_id = p ~ '_configured_model' %}
+          {% set model = states(model_id) if has_value(model_id) else states('sensor.inkbird_int_14_configured_model') %}
+          {% set infer_bw = profile in ['unknown', 'unavailable'] and model in ['unknown', 'unavailable']
+                            and has_value(p ~ '_probe_2_internal_temperature') and not has_value(p ~ '_probe_2_food_4_temperature') %}
+          {% set bw = choice == 'INT-14-BW' or (choice == 'Auto' and (profile == 'int14_bw' or ('14-BW' in model and '14S' not in model) or infer_bw)) %}
           {% set e1 = p ~ '_probe_2_' ~ ('internal' if bw else 'food_4') ~ '_temperature' %}
           {% set e2 = p ~ '_probe_2_food_1_temperature' %}
           {{ states(e1) not in ['unknown', 'unavailable', ''] or states(e2) not in ['unknown', 'unavailable', ''] }}
@@ -370,14 +428,34 @@ template:
           {% set p = states('input_text.inkbird_sensor_prefix') %}
           {% set p = p if p not in ['unknown', 'unavailable', ''] else 'sensor.' ~ 'overig_inkbird_int_14' %}
           {% set choice = states('input_select.inkbird_dashboard_model') %}
-          {% set profile = states('sensor.inkbird_int_14_configured_model_profile') %}
-          {% set model = states('sensor.inkbird_int_14_configured_model') %}
-          {% set bw = choice == 'INT-14-BW' or (choice == 'Auto' and (profile == 'int14_bw' or ('14-BW' in model and '14S' not in model))) %}
+          {% set profile_id = p ~ '_configured_model_profile' %}
+          {% set profile = states(profile_id) if has_value(profile_id) else states('sensor.inkbird_int_14_configured_model_profile') %}
+          {% set model_id = p ~ '_configured_model' %}
+          {% set model = states(model_id) if has_value(model_id) else states('sensor.inkbird_int_14_configured_model') %}
+          {% set infer_bw = profile in ['unknown', 'unavailable'] and model in ['unknown', 'unavailable']
+                            and has_value(p ~ '_probe_2_internal_temperature') and not has_value(p ~ '_probe_2_food_4_temperature') %}
+          {% set bw = choice == 'INT-14-BW' or (choice == 'Auto' and (profile == 'int14_bw' or ('14-BW' in model and '14S' not in model) or infer_bw)) %}
           {% set e1 = p ~ '_probe_2_' ~ ('internal' if bw else 'food_4') ~ '_temperature' %}
           {% set e2 = p ~ '_probe_2_food_1_temperature' %}
           {% set e = e1 if states(e1) not in ['unknown', 'unavailable', ''] else e2 %}
           {% set v = states(e) | float(0) %}
           {{ ((v - 32) * 5 / 9) | round(2) if state_attr(e, 'unit_of_measurement') in ['°F', 'F'] else v }}
+        attributes:
+          source_entity: >
+            {% set p = states('input_text.inkbird_sensor_prefix') %}
+            {% set p = p if p not in ['unknown', 'unavailable', ''] else 'sensor.' ~ 'overig_inkbird_int_14' %}
+            {% set choice = states('input_select.inkbird_dashboard_model') %}
+            {% set profile_id = p ~ '_configured_model_profile' %}
+            {% set profile = states(profile_id) if has_value(profile_id) else states('sensor.inkbird_int_14_configured_model_profile') %}
+            {% set model_id = p ~ '_configured_model' %}
+            {% set model = states(model_id) if has_value(model_id) else states('sensor.inkbird_int_14_configured_model') %}
+            {% set infer_bw = profile in ['unknown', 'unavailable'] and model in ['unknown', 'unavailable']
+                              and has_value(p ~ '_probe_2_internal_temperature') and not has_value(p ~ '_probe_2_food_4_temperature') %}
+            {% set bw = choice == 'INT-14-BW' or (choice == 'Auto' and (profile == 'int14_bw' or ('14-BW' in model and '14S' not in model) or infer_bw)) %}
+            {% set e1 = p ~ '_probe_2_' ~ ('internal' if bw else 'food_4') ~ '_temperature' %}
+            {% set e2 = p ~ '_probe_2_food_1_temperature' %}
+            {% set e = e1 if states(e1) not in ['unknown', 'unavailable', ''] else e2 %}
+            {{ e }}
 
       - name: BBQ Probe 3 Control Temperature
         unique_id: bbq_probe_3_control_temperature
@@ -387,9 +465,13 @@ template:
           {% set p = states('input_text.inkbird_sensor_prefix') %}
           {% set p = p if p not in ['unknown', 'unavailable', ''] else 'sensor.' ~ 'overig_inkbird_int_14' %}
           {% set choice = states('input_select.inkbird_dashboard_model') %}
-          {% set profile = states('sensor.inkbird_int_14_configured_model_profile') %}
-          {% set model = states('sensor.inkbird_int_14_configured_model') %}
-          {% set bw = choice == 'INT-14-BW' or (choice == 'Auto' and (profile == 'int14_bw' or ('14-BW' in model and '14S' not in model))) %}
+          {% set profile_id = p ~ '_configured_model_profile' %}
+          {% set profile = states(profile_id) if has_value(profile_id) else states('sensor.inkbird_int_14_configured_model_profile') %}
+          {% set model_id = p ~ '_configured_model' %}
+          {% set model = states(model_id) if has_value(model_id) else states('sensor.inkbird_int_14_configured_model') %}
+          {% set infer_bw = profile in ['unknown', 'unavailable'] and model in ['unknown', 'unavailable']
+                            and has_value(p ~ '_probe_3_internal_temperature') and not has_value(p ~ '_probe_3_food_4_temperature') %}
+          {% set bw = choice == 'INT-14-BW' or (choice == 'Auto' and (profile == 'int14_bw' or ('14-BW' in model and '14S' not in model) or infer_bw)) %}
           {% set e1 = p ~ '_probe_3_' ~ ('internal' if bw else 'food_4') ~ '_temperature' %}
           {% set e2 = p ~ '_probe_3_food_1_temperature' %}
           {{ states(e1) not in ['unknown', 'unavailable', ''] or states(e2) not in ['unknown', 'unavailable', ''] }}
@@ -397,14 +479,34 @@ template:
           {% set p = states('input_text.inkbird_sensor_prefix') %}
           {% set p = p if p not in ['unknown', 'unavailable', ''] else 'sensor.' ~ 'overig_inkbird_int_14' %}
           {% set choice = states('input_select.inkbird_dashboard_model') %}
-          {% set profile = states('sensor.inkbird_int_14_configured_model_profile') %}
-          {% set model = states('sensor.inkbird_int_14_configured_model') %}
-          {% set bw = choice == 'INT-14-BW' or (choice == 'Auto' and (profile == 'int14_bw' or ('14-BW' in model and '14S' not in model))) %}
+          {% set profile_id = p ~ '_configured_model_profile' %}
+          {% set profile = states(profile_id) if has_value(profile_id) else states('sensor.inkbird_int_14_configured_model_profile') %}
+          {% set model_id = p ~ '_configured_model' %}
+          {% set model = states(model_id) if has_value(model_id) else states('sensor.inkbird_int_14_configured_model') %}
+          {% set infer_bw = profile in ['unknown', 'unavailable'] and model in ['unknown', 'unavailable']
+                            and has_value(p ~ '_probe_3_internal_temperature') and not has_value(p ~ '_probe_3_food_4_temperature') %}
+          {% set bw = choice == 'INT-14-BW' or (choice == 'Auto' and (profile == 'int14_bw' or ('14-BW' in model and '14S' not in model) or infer_bw)) %}
           {% set e1 = p ~ '_probe_3_' ~ ('internal' if bw else 'food_4') ~ '_temperature' %}
           {% set e2 = p ~ '_probe_3_food_1_temperature' %}
           {% set e = e1 if states(e1) not in ['unknown', 'unavailable', ''] else e2 %}
           {% set v = states(e) | float(0) %}
           {{ ((v - 32) * 5 / 9) | round(2) if state_attr(e, 'unit_of_measurement') in ['°F', 'F'] else v }}
+        attributes:
+          source_entity: >
+            {% set p = states('input_text.inkbird_sensor_prefix') %}
+            {% set p = p if p not in ['unknown', 'unavailable', ''] else 'sensor.' ~ 'overig_inkbird_int_14' %}
+            {% set choice = states('input_select.inkbird_dashboard_model') %}
+            {% set profile_id = p ~ '_configured_model_profile' %}
+            {% set profile = states(profile_id) if has_value(profile_id) else states('sensor.inkbird_int_14_configured_model_profile') %}
+            {% set model_id = p ~ '_configured_model' %}
+            {% set model = states(model_id) if has_value(model_id) else states('sensor.inkbird_int_14_configured_model') %}
+            {% set infer_bw = profile in ['unknown', 'unavailable'] and model in ['unknown', 'unavailable']
+                              and has_value(p ~ '_probe_3_internal_temperature') and not has_value(p ~ '_probe_3_food_4_temperature') %}
+            {% set bw = choice == 'INT-14-BW' or (choice == 'Auto' and (profile == 'int14_bw' or ('14-BW' in model and '14S' not in model) or infer_bw)) %}
+            {% set e1 = p ~ '_probe_3_' ~ ('internal' if bw else 'food_4') ~ '_temperature' %}
+            {% set e2 = p ~ '_probe_3_food_1_temperature' %}
+            {% set e = e1 if states(e1) not in ['unknown', 'unavailable', ''] else e2 %}
+            {{ e }}
 
       - name: BBQ Probe 4 Control Temperature
         unique_id: bbq_probe_4_control_temperature
@@ -414,9 +516,13 @@ template:
           {% set p = states('input_text.inkbird_sensor_prefix') %}
           {% set p = p if p not in ['unknown', 'unavailable', ''] else 'sensor.' ~ 'overig_inkbird_int_14' %}
           {% set choice = states('input_select.inkbird_dashboard_model') %}
-          {% set profile = states('sensor.inkbird_int_14_configured_model_profile') %}
-          {% set model = states('sensor.inkbird_int_14_configured_model') %}
-          {% set bw = choice == 'INT-14-BW' or (choice == 'Auto' and (profile == 'int14_bw' or ('14-BW' in model and '14S' not in model))) %}
+          {% set profile_id = p ~ '_configured_model_profile' %}
+          {% set profile = states(profile_id) if has_value(profile_id) else states('sensor.inkbird_int_14_configured_model_profile') %}
+          {% set model_id = p ~ '_configured_model' %}
+          {% set model = states(model_id) if has_value(model_id) else states('sensor.inkbird_int_14_configured_model') %}
+          {% set infer_bw = profile in ['unknown', 'unavailable'] and model in ['unknown', 'unavailable']
+                            and has_value(p ~ '_probe_4_internal_temperature') and not has_value(p ~ '_probe_4_food_4_temperature') %}
+          {% set bw = choice == 'INT-14-BW' or (choice == 'Auto' and (profile == 'int14_bw' or ('14-BW' in model and '14S' not in model) or infer_bw)) %}
           {% set e1 = p ~ '_probe_4_' ~ ('internal' if bw else 'food_4') ~ '_temperature' %}
           {% set e2 = p ~ '_probe_4_food_1_temperature' %}
           {{ states(e1) not in ['unknown', 'unavailable', ''] or states(e2) not in ['unknown', 'unavailable', ''] }}
@@ -424,14 +530,34 @@ template:
           {% set p = states('input_text.inkbird_sensor_prefix') %}
           {% set p = p if p not in ['unknown', 'unavailable', ''] else 'sensor.' ~ 'overig_inkbird_int_14' %}
           {% set choice = states('input_select.inkbird_dashboard_model') %}
-          {% set profile = states('sensor.inkbird_int_14_configured_model_profile') %}
-          {% set model = states('sensor.inkbird_int_14_configured_model') %}
-          {% set bw = choice == 'INT-14-BW' or (choice == 'Auto' and (profile == 'int14_bw' or ('14-BW' in model and '14S' not in model))) %}
+          {% set profile_id = p ~ '_configured_model_profile' %}
+          {% set profile = states(profile_id) if has_value(profile_id) else states('sensor.inkbird_int_14_configured_model_profile') %}
+          {% set model_id = p ~ '_configured_model' %}
+          {% set model = states(model_id) if has_value(model_id) else states('sensor.inkbird_int_14_configured_model') %}
+          {% set infer_bw = profile in ['unknown', 'unavailable'] and model in ['unknown', 'unavailable']
+                            and has_value(p ~ '_probe_4_internal_temperature') and not has_value(p ~ '_probe_4_food_4_temperature') %}
+          {% set bw = choice == 'INT-14-BW' or (choice == 'Auto' and (profile == 'int14_bw' or ('14-BW' in model and '14S' not in model) or infer_bw)) %}
           {% set e1 = p ~ '_probe_4_' ~ ('internal' if bw else 'food_4') ~ '_temperature' %}
           {% set e2 = p ~ '_probe_4_food_1_temperature' %}
           {% set e = e1 if states(e1) not in ['unknown', 'unavailable', ''] else e2 %}
           {% set v = states(e) | float(0) %}
           {{ ((v - 32) * 5 / 9) | round(2) if state_attr(e, 'unit_of_measurement') in ['°F', 'F'] else v }}
+        attributes:
+          source_entity: >
+            {% set p = states('input_text.inkbird_sensor_prefix') %}
+            {% set p = p if p not in ['unknown', 'unavailable', ''] else 'sensor.' ~ 'overig_inkbird_int_14' %}
+            {% set choice = states('input_select.inkbird_dashboard_model') %}
+            {% set profile_id = p ~ '_configured_model_profile' %}
+            {% set profile = states(profile_id) if has_value(profile_id) else states('sensor.inkbird_int_14_configured_model_profile') %}
+            {% set model_id = p ~ '_configured_model' %}
+            {% set model = states(model_id) if has_value(model_id) else states('sensor.inkbird_int_14_configured_model') %}
+            {% set infer_bw = profile in ['unknown', 'unavailable'] and model in ['unknown', 'unavailable']
+                              and has_value(p ~ '_probe_4_internal_temperature') and not has_value(p ~ '_probe_4_food_4_temperature') %}
+            {% set bw = choice == 'INT-14-BW' or (choice == 'Auto' and (profile == 'int14_bw' or ('14-BW' in model and '14S' not in model) or infer_bw)) %}
+            {% set e1 = p ~ '_probe_4_' ~ ('internal' if bw else 'food_4') ~ '_temperature' %}
+            {% set e2 = p ~ '_probe_4_food_1_temperature' %}
+            {% set e = e1 if states(e1) not in ['unknown', 'unavailable', ''] else e2 %}
+            {{ e }}
 
       # How many probes are worth shouting about. The Alerts card on Cook
       # Control is wrapped in a conditional on this, so it disappears entirely
@@ -450,7 +576,8 @@ template:
         state: >
           {% set t = states('sensor.bbq_probe_1_control_temperature') | float(none) %}
           {% set g = states('input_number.inkbird_target_1') | float(none) %}
-          {% if t is none or g is none %} idle
+          {% if is_state('sensor.bbq_probe_1_reading', 'stale') %} stale
+          {% elif t is none or g is none %} idle
           {% elif t >= g %} ready
           {% elif t >= g - 5 %} close
           {% else %} heating
@@ -461,7 +588,8 @@ template:
         state: >
           {% set t = states('sensor.bbq_probe_2_control_temperature') | float(none) %}
           {% set g = states('input_number.inkbird_target_2') | float(none) %}
-          {% if t is none or g is none %} idle
+          {% if is_state('sensor.bbq_probe_2_reading', 'stale') %} stale
+          {% elif t is none or g is none %} idle
           {% elif t >= g %} ready
           {% elif t >= g - 5 %} close
           {% else %} heating
@@ -472,7 +600,8 @@ template:
         state: >
           {% set t = states('sensor.bbq_probe_3_control_temperature') | float(none) %}
           {% set g = states('input_number.inkbird_target_3') | float(none) %}
-          {% if t is none or g is none %} idle
+          {% if is_state('sensor.bbq_probe_3_reading', 'stale') %} stale
+          {% elif t is none or g is none %} idle
           {% elif t >= g %} ready
           {% elif t >= g - 5 %} close
           {% else %} heating
@@ -483,13 +612,212 @@ template:
         state: >
           {% set t = states('sensor.bbq_probe_4_control_temperature') | float(none) %}
           {% set g = states('input_number.inkbird_target_4') | float(none) %}
-          {% if t is none or g is none %} idle
+          {% if is_state('sensor.bbq_probe_4_reading', 'stale') %} stale
+          {% elif t is none or g is none %} idle
           {% elif t >= g %} ready
           {% elif t >= g - 5 %} close
           {% else %} heating
           {% endif %}
 
+  # Read the integration entity timestamp, since a steady temperature can be
+  # reported repeatedly without changing the state value.
+  - triggers:
+      - trigger: time_pattern
+        minutes: "/1"
+      - trigger: state
+        entity_id:
+          - sensor.bbq_probe_1_control_temperature
+          - sensor.bbq_probe_2_control_temperature
+          - sensor.bbq_probe_3_control_temperature
+          - sensor.bbq_probe_4_control_temperature
+    sensor:
+      - name: BBQ Probe 1 Reading
+        unique_id: bbq_probe_1_reading
+        state: &reading_state >
+          {% set control = this.entity_id | replace('_reading', '_control_temperature') %}
+          {% set source = state_attr(control, 'source_entity') %}
+          {% set current = states[source] if source else none %}
+          {% set last = as_timestamp(current.last_reported, 0) if current and is_number(current.state)
+                         else this.attributes.get('last_reading', 0) | float(0) %}
+          {% if not last %} idle
+          {% elif as_timestamp(now()) - last >= states('input_number.bbq_stale_minutes') | int(2) * 60 %} stale
+          {% elif current and is_number(current.state) %} fresh
+          {% else %} waiting
+          {% endif %}
+        attributes:
+          last_reading: &last_reading >
+            {% set control = this.entity_id | replace('_reading', '_control_temperature') %}
+            {% set source = state_attr(control, 'source_entity') %}
+            {% set current = states[source] if source else none %}
+            {{ as_timestamp(current.last_reported, 0) if current and is_number(current.state)
+                else this.attributes.get('last_reading', 0) | float(0) }}
+          age_minutes: &age_minutes >
+            {% set control = this.entity_id | replace('_reading', '_control_temperature') %}
+            {% set source = state_attr(control, 'source_entity') %}
+            {% set current = states[source] if source else none %}
+            {% set last = as_timestamp(current.last_reported, 0) if current and is_number(current.state)
+                           else this.attributes.get('last_reading', 0) | float(0) %}
+            {{ ((as_timestamp(now()) - last) / 60) | int if last else none }}
+      - name: BBQ Probe 2 Reading
+        unique_id: bbq_probe_2_reading
+        state: *reading_state
+        attributes:
+          last_reading: *last_reading
+          age_minutes: *age_minutes
+      - name: BBQ Probe 3 Reading
+        unique_id: bbq_probe_3_reading
+        state: *reading_state
+        attributes:
+          last_reading: *last_reading
+          age_minutes: *age_minutes
+      - name: BBQ Probe 4 Reading
+        unique_id: bbq_probe_4_reading
+        state: *reading_state
+        attributes:
+          last_reading: *last_reading
+          age_minutes: *age_minutes
+
 script:
+  # Serialize per-probe state changes and store deadlines so they survive a
+  # restart. The minute check reconciles deadlines that elapsed while HA was off.
+  bbq_manage_cook:
+    alias: BBQ manage probe cook
+    mode: queued
+    max: 40
+    sequence:
+      - condition: template
+        value_template: "{{ probe | string in ['1', '2', '3', '4'] }}"
+      - variables:
+          record_entity: "input_text.bbq_cook_{{ probe }}"
+          saved: "{{ states(record_entity) | from_json({}) }}"
+          status_entity: "sensor.bbq_probe_{{ probe }}_status"
+          reading: "{{ states('sensor.bbq_probe_' ~ probe ~ '_reading') }}"
+          tick: "{{ as_timestamp(now()) }}"
+          token: "{{ now().strftime('s%Y%m%d%H%M%S%f') }}"
+          ready: >-
+            {{ reading == 'fresh' and is_state(status_entity, 'ready')
+               and tick - as_timestamp(states[status_entity].last_changed) >= 30
+               and tick - saved.get('started', 0) >= 30 }}
+          snooze_minutes: "{{ states('input_number.bbq_snooze_minutes') | int(5) }}"
+          rest_minutes: "{{ states('input_number.bbq_rest_minutes') | int(0) }}"
+          name: "{{ states('input_text.inkbird_name_' ~ probe) }}"
+          temperature: "{{ states('sensor.bbq_probe_' ~ probe ~ '_control_temperature') | float(0) | round(1) }}"
+          target_temperature: "{{ states('input_number.inkbird_target_' ~ probe) | float(0) | round(1) }}"
+          plan: >-
+            {% set ns = namespace(cook=saved, reached=false, rest=false, outage=false, clear_notice=false, recovered=false) %}
+            {% if event in ['start', 'end'] %}
+              {% set ns.clear_notice = saved.get('notice', '') != '' %}
+              {% set ns.recovered = saved.get('outage', false) %}
+              {% set ns.cook = dict(ended=true) if event == 'end' else dict(started=tick, active=reading == 'fresh') %}
+            {% elif not saved.get('ended', false) %}
+              {% if event in ['snooze', 'dismiss'] and saved.get('notice') == notice | default('') %}
+                {% set ns.clear_notice = true %}
+                {% set ns.cook = dict(saved, notice='', snooze=tick + snooze_minutes * 60 if event == 'snooze' else 0) %}
+              {% elif event == 'check' %}
+                {% if reading == 'stale' and saved.get('active', false) and not saved.get('outage', false)
+                      and is_state('input_boolean.bbq_stale_alerts', 'on') %}
+                  {% set ns.outage = true %}
+                  {% set ns.cook = dict(saved, outage=true) %}
+                {% elif reading == 'fresh' %}
+                  {% set can_resolve_reminder = ready or states(status_entity) in ['heating', 'close'] %}
+                  {% if saved.get('outage', false) %}
+                    {% set ns.recovered = true %}
+                    {% set ns.cook = dict(saved, outage=false) %}
+                  {% endif %}
+                  {% if 'started' not in saved %}
+                    {% set ns.cook = dict(ns.cook, started=tick - 30) %}
+                  {% endif %}
+                  {% if not saved.get('active', false) %}
+                    {% set ns.cook = dict(ns.cook, active=true) %}
+                  {% endif %}
+                  {% if ready and not saved.get('reached', false) %}
+                    {% set ns.reached = true %}
+                    {% set ns.cook = dict(ns.cook, reached=true, notice=token,
+                                          rest=tick + rest_minutes * 60 if rest_minutes > 0 else 0) %}
+                  {% endif %}
+                  {% if can_resolve_reminder and saved.get('rest', 0) and saved.rest <= tick %}
+                    {% set ns.rest = ready %}
+                    {% set ns.cook = dict(ns.cook, rest=0) %}
+                  {% endif %}
+                  {% if can_resolve_reminder and saved.get('snooze', 0) and saved.snooze <= tick %}
+                    {% set ns.reached = ready %}
+                    {% set ns.cook = dict(ns.cook, snooze=0, notice=token if ready else '') %}
+                  {% endif %}
+                {% endif %}
+              {% endif %}
+            {% endif %}
+            {{ dict(cook=ns.cook, reached=ns.reached, rest=ns.rest, outage=ns.outage, clear_notice=ns.clear_notice, recovered=ns.recovered) }}
+      - condition: template
+        value_template: "{{ plan.cook != saved }}"
+      - action: input_text.set_value
+        target:
+          entity_id: "{{ record_entity }}"
+        data:
+          value: "{{ plan.cook | to_json }}"
+      - if: "{{ plan.recovered }}"
+        then:
+          - action: persistent_notification.dismiss
+            data:
+              notification_id: "inkbird_stale_{{ probe }}"
+      - if: "{{ plan.clear_notice }}"
+        then:
+          - action: persistent_notification.dismiss
+            data:
+              notification_id: "inkbird_ready_{{ probe }}"
+          - variables:
+              configured: "{{ states('input_text.bbq_notify_service') }}"
+              notify_target: >-
+                {{ configured if configured not in ['unknown', 'unavailable', '']
+                   else states('input_select.bbq_notify_target') }}
+          - if: "{{ notify_target | regex_match('^mobile_app_[a-z0-9_]+$') }}"
+            then:
+              - action: "notify.{{ notify_target }}"
+                continue_on_error: true
+                data:
+                  message: clear_notification
+                  data:
+                    tag: "inkbird_ready_{{ probe }}"
+      - if: "{{ plan.outage }}"
+        then:
+          - action: script.bbq_notify
+            continue_on_error: true
+            data:
+              title: "Probe {{ probe }} stopped reporting"
+              message: "No recent temperature reading for {{ name }}. Check the probe and base station."
+              tts_message: "Probe {{ probe }} stopped reporting. Check the probe and base station."
+              tag: "inkbird_stale_{{ probe }}"
+      - if: "{{ plan.reached }}"
+        then:
+          - action: script.bbq_notify
+            continue_on_error: true
+            data:
+              title: "🔥 {{ name }} {{ 'is still ready' if saved.get('reached') else 'is ready' }}"
+              message: "Probe {{ probe }} is at {{ temperature }}°C (target {{ target_temperature }}°C)."
+              tts_message: "{{ name }} is {{ 'still ' if saved.get('reached') else '' }}ready at {{ temperature }} degrees."
+              tag: "inkbird_ready_{{ probe }}"
+              actions:
+                - action: "BBQ_SNOOZE_{{ probe }}_{{ token }}"
+                  title: "Snooze {{ snooze_minutes }} min"
+                - action: "BBQ_DISMISS_{{ probe }}_{{ token }}"
+                  title: Dismiss
+      - if: "{{ plan.rest }}"
+        then:
+          - action: script.bbq_notify
+            continue_on_error: true
+            data:
+              title: "🍗 {{ name }} has rested"
+              message: "The rest timer for probe {{ probe }} is complete."
+              tts_message: "{{ name }} has finished resting."
+              tag: "inkbird_rest_{{ probe }}"
+
+  bbq_end_selected_cook:
+    alias: BBQ end selected cook
+    sequence:
+      - action: script.bbq_manage_cook
+        data:
+          probe: "{{ states('input_select.inkbird_active_probe') }}"
+          event: end
+
   # --------------------------------------------------------------------------
   #  Recipe presets — writes name + target onto whichever probe is "active".
   # --------------------------------------------------------------------------
@@ -527,6 +855,11 @@ script:
           entity_id: "input_text.inkbird_name_{{ probe }}"
         data:
           value: "{{ label }}"
+
+      - action: script.bbq_manage_cook
+        data:
+          probe: "{{ probe }}"
+          event: start
 
   # --------------------------------------------------------------------------
   #  Custom recipe — same as tapping a preset, but with the name and target
@@ -753,12 +1086,8 @@ script:
                 error: true
 
 automation:
-  # --------------------------------------------------------------------------
-  #  Probe reached its target.
-  # --------------------------------------------------------------------------
-  - id: inkbird_bbq_probe_reached_target
-    alias: BBQ probe reached target
-    description: Notifies when a BBQ probe reaches its target temperature.
+  - id: inkbird_bbq_target_reached
+    alias: BBQ probe reaches target
     triggers:
       - trigger: state
         entity_id: sensor.bbq_probe_1_status
@@ -781,83 +1110,50 @@ automation:
         for: "00:00:30"
         id: "4"
     actions:
-      - variables:
-          prefix: >
-            {% set p = states('input_text.inkbird_sensor_prefix') %}
-            {{ p if p not in ['unknown', 'unavailable', ''] else 'sensor.' ~ 'overig_inkbird_int_14' }}
-          idx: "{{ trigger.id }}"
-          snooze: "{{ states('input_number.bbq_snooze_minutes') | int(10) }}"
-          pname: "{{ states('input_text.inkbird_name_' ~ trigger.id) }}"
-          ptemp: "{{ states('sensor.bbq_probe_' ~ trigger.id ~ '_control_temperature') | round(1) }}"
-          ptarget: "{{ states('input_number.inkbird_target_' ~ trigger.id) | round(0) }}"
-      - action: script.bbq_notify
+      - action: script.bbq_manage_cook
         data:
-          title: "🔥 {{ pname }} is ready"
-          message: "Probe {{ idx }} reached its target of {{ ptarget }}°C (now {{ ptemp }}°C)."
-          tts_message: "Your {{ pname }} is ready. It has reached {{ ptemp }} degrees."
-          tag: "inkbird_ready_{{ idx }}"
-          actions:
-            - action: "BBQ_SNOOZE_{{ idx }}"
-              title: "Snooze {{ snooze }} min"
-            - action: "BBQ_DISMISS_{{ idx }}"
-              title: Dismiss
+          probe: "{{ trigger.id }}"
+          event: check
     mode: parallel
+    max: 4
 
-  # --------------------------------------------------------------------------
-  #  Rest reminder. Carryover cooking keeps raising the internal temperature
-  #  after the meat leaves the heat, so "ready" is not "serve now". Set the
-  #  rest period to 0 on the Settings page to switch this off.
-  # --------------------------------------------------------------------------
-  - id: inkbird_bbq_rest_reminder
-    alias: BBQ rest reminder
-    description: >
-      Waits input_number.bbq_rest_minutes after a probe reaches its target,
-      then says the rest is done. Skipped entirely when that number is 0.
+  - id: inkbird_bbq_cook_check
+    alias: BBQ check probe freshness and pending reminders
+    triggers:
+      - trigger: time_pattern
+        minutes: "/1"
+    actions:
+      - repeat:
+          for_each: ["1", "2", "3", "4"]
+          sequence:
+            - action: script.bbq_manage_cook
+              data:
+                probe: "{{ repeat.item }}"
+                event: check
+    mode: single
+
+  - id: inkbird_bbq_cook_target_changed
+    alias: BBQ start cook when target changes
     triggers:
       - trigger: state
-        entity_id: sensor.bbq_probe_1_status
-        to: ready
-        for: "00:00:30"
-        id: "1"
-      - trigger: state
-        entity_id: sensor.bbq_probe_2_status
-        to: ready
-        for: "00:00:30"
-        id: "2"
-      - trigger: state
-        entity_id: sensor.bbq_probe_3_status
-        to: ready
-        for: "00:00:30"
-        id: "3"
-      - trigger: state
-        entity_id: sensor.bbq_probe_4_status
-        to: ready
-        for: "00:00:30"
-        id: "4"
+        entity_id:
+          - input_number.inkbird_target_1
+          - input_number.inkbird_target_2
+          - input_number.inkbird_target_3
+          - input_number.inkbird_target_4
+        not_from: ["unknown", "unavailable"]
+        not_to: ["unknown", "unavailable"]
     conditions:
-      - condition: numeric_state
-        entity_id: input_number.bbq_rest_minutes
-        above: 0
-    actions:
-      - variables:
-          idx: "{{ trigger.id }}"
-          rest: "{{ states('input_number.bbq_rest_minutes') | int(0) }}"
-          pname: "{{ states('input_text.inkbird_name_' ~ trigger.id) }}"
-          target_at_start: "{{ states('input_number.inkbird_target_' ~ trigger.id) }}"
-      - delay:
-          minutes: "{{ rest }}"
       - condition: template
-        value_template: >
-          {{ is_state('sensor.bbq_probe_' ~ idx ~ '_status', 'ready')
-             and states('input_text.inkbird_name_' ~ idx) == pname
-             and states('input_number.inkbird_target_' ~ idx) == target_at_start }}
-      - action: script.bbq_notify
+        value_template: >-
+          {{ trigger.from_state is not none and trigger.to_state is not none
+             and trigger.from_state.state != trigger.to_state.state }}
+    actions:
+      - action: script.bbq_manage_cook
         data:
-          title: "\U0001f957 {{ pname }} has rested"
-          message: "{{ rest }} minutes up. Probe {{ idx }} is ready to carve."
-          tts_message: "{{ pname }} has finished resting."
-          tag: "inkbird_rest_{{ idx }}"
-    mode: parallel
+          probe: "{{ trigger.entity_id[-1] }}"
+          event: start
+    mode: queued
 
   # --------------------------------------------------------------------------
   #  Probe battery running out mid-cook.
@@ -1002,67 +1298,21 @@ automation:
   # --------------------------------------------------------------------------
   - id: inkbird_bbq_notification_action
     alias: BBQ notification action
-    description: Handles the Snooze / Dismiss buttons on a BBQ notification.
     triggers:
       - trigger: event
         event_type: mobile_app_notification_action
     conditions:
-      # No native condition matches a string prefix, so this one is a template
-      # on purpose. It also guards against actions from other integrations.
       - condition: template
-        value_template: >
+        value_template: >-
           {{ trigger.event.data.action is string
-             and trigger.event.data.action.startswith('BBQ_') }}
+             and trigger.event.data.action | regex_match('^BBQ_(SNOOZE|DISMISS)_[1-4]_s[0-9]{20}$') }}
     actions:
       - variables:
-          prefix: >
-            {% set p = states('input_text.inkbird_sensor_prefix') %}
-            {{ p if p not in ['unknown', 'unavailable', ''] else 'sensor.' ~ 'overig_inkbird_int_14' }}
           parts: "{{ trigger.event.data.action.split('_') }}"
-          kind: "{{ parts[1] }}"
-          idx: "{{ parts[2] }}"
-          notify_target: >
-            {% set configured = states('input_text.bbq_notify_service') %}
-            {{ configured if configured not in ['unknown', 'unavailable', '']
-               else states('input_select.bbq_notify_target') }}
-      - action: persistent_notification.dismiss
+      - action: script.bbq_manage_cook
         data:
-          notification_id: "inkbird_ready_{{ idx }}"
-      - if:
-          - condition: template
-            value_template: >
-              {{ notify_target.startswith('mobile_app_')
-                 and notify_target | regex_match('^[a-z0-9_]+$') }}
-        then:
-          - action: "{{ 'notify.' ~ notify_target }}"
-            continue_on_error: true
-            data:
-              message: clear_notification
-              data:
-                tag: "inkbird_ready_{{ idx }}"
-      - choose:
-          - conditions: "{{ kind == 'SNOOZE' }}"
-            sequence:
-              - delay:
-                  minutes: "{{ states('input_number.bbq_snooze_minutes') | int(10) }}"
-              # Nothing to say if it was taken off the grill in the meantime.
-              - condition: template
-                value_template: "{{ is_state('sensor.bbq_probe_' ~ idx ~ '_status', 'ready') }}"
-              - variables:
-                  snooze: "{{ states('input_number.bbq_snooze_minutes') | int(10) }}"
-                  pname: "{{ states('input_text.inkbird_name_' ~ idx) }}"
-                  ptemp: "{{ states('sensor.bbq_probe_' ~ idx ~ '_control_temperature') | round(1) }}"
-              - action: script.bbq_notify
-                data:
-                  title: "🔥 {{ pname }} is still ready"
-                  message: "Snoozed {{ snooze }} minutes ago. Probe {{ idx }} is at {{ ptemp }}°C."
-                  tts_message: "Reminder. {{ pname }} is still waiting at {{ ptemp }} degrees."
-                  tag: "inkbird_ready_{{ idx }}"
-                  actions:
-                    - action: "BBQ_SNOOZE_{{ idx }}"
-                      title: "Snooze {{ snooze }} min"
-                    - action: "BBQ_DISMISS_{{ idx }}"
-                      title: Dismiss
-        default: []
+          probe: "{{ parts[2] }}"
+          event: "{{ parts[1] | lower }}"
+          notice: "{{ parts[3] }}"
     mode: parallel
     max: 20

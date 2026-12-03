@@ -11,6 +11,9 @@ Loosely ordered by "how much better does this make the dashboard per hour of wor
 - [x] ~~**`ready` can flicker.**~~ Ready and rest-reminder triggers now require the state to remain stable for 30 seconds before firing.
 - [x] ~~**Recipe buttons always print `°C`.**~~ They convert with the unit toggle now, like the probe cards.
 - [x] ~~**The 6-column recipe row does not fold on mobile.**~~ Both the recipe row and the probe grid use `repeat(auto-fit, minmax(…))` via card-mod, so they reflow instead of squeezing.
+- [x] **Warn when an active probe stops reporting.** Show the age of its last reading on Cook Control, hide the ETA while data is stale, and send one configurable alert per outage. Test reconnection without repeating a ready alert for the same cook.
+- [x] **Tie snooze, dismiss and rest reminders to the current cook.** Ignore actions from an earlier cook on the same probe, allow one pending snooze per probe, and define what happens to pending reminders after a Home Assistant restart.
+- [ ] **Run a physical target-crossing test on both probe models.** Both control channels passed an isolated Home Assistant test with simulated probe readings. See the [test record and physical checks](docs/TESTING.md).
 
 ## 📊 Worth adding
 
@@ -34,10 +37,12 @@ Loosely ordered by "how much better does this make the dashboard per hour of wor
 - [x] ~~**Finish the language cleanup.**~~ Views and dashboard-owned helpers are English; `input_select.bbq_notificatie_apparaat` became `input_select.bbq_notify_target`. Recorded as a breaking change in `CHANGELOG.md`. The integration's own entity ids stay as the integration names them.
 - [x] ~~**CI check.**~~ `.github/workflows/validate.yml` checks dashboard parity, a stale `dist/`, strategy entity discovery, `configure.py` reversibility and broken markdown links.
 - [x] ~~**Version the dashboard.**~~ `CHANGELOG.md`, a version badge and a `v1.0.0` tag.
+- [x] **Add a manually triggered GitHub release workflow.** Build from a commit that passed CI, verify that the tag, changelog, README badge and strategy bundle use the same version, and publish release notes with any YAML package update instructions.
 
 ## 📸 Presentation
 
-- [ ] **Add the screenshots** `docs/images/cook-control.png`, `probes.png` and `settings.png` (see `docs/images/README.md`). The README's image line is commented out so nothing renders broken in the meantime — uncomment it once the file exists. Capturing these needs either the Claude in Chrome extension connected, or the ha-mcp add-on's *dashboard screenshot* beta feature enabled; neither was available when this was written.
+- [x] **Add the screenshots** for Cook Control, Probes and Settings. The images are in `docs/images/` and CI checks the README screenshot block.
+- [x] **Refresh the screenshots for the current layout.** The README now includes a phone view and a close-up of the Alexa and TV settings.
 - [ ] **A short GIF** of tapping a recipe preset and watching the gauge and status pill change would sell the dashboard in three seconds.
 - [x] **Light theme variant.** Cook Control now uses a light sage palette and native sections, in line with the Test dashboard and Omnibatterij view.
 - [ ] **Post it to the community.** The Home Assistant forum "Share your Projects" section and r/homeassistant are where dashboards like this find users — and it repays the integration author with visibility.
@@ -63,6 +68,7 @@ What the strategy did **not** solve:
 
 - [ ] **button-card and card-mod are still required.** The strategy generates a config that uses them; it does not render anything itself. Dropping them means writing real custom card elements for the probe gauge and the recipe buttons — a genuine frontend project, and the only remaining reason this cannot be a zero-dependency install.
 - [ ] **Blueprint for the automation.** Still worth doing: native HA, one-click import from a raw GitHub URL, no HACS. Covers the notification half.
+- [x] **Make frontend and package version mismatches visible.** Show both versions in Settings and link to the matching package download and upgrade instructions when the backend package is missing or outdated.
 - [ ] **Submit to the HACS default repository list**, so people can find it without adding a custom repository first.
 
 ## 🤔 Maybe

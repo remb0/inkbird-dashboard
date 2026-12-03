@@ -10,6 +10,24 @@ id changed, or a step is required on your side after updating** — not an API.
 
 ## [Unreleased]
 
+## [1.5.0] — 2026-12-03
+
+### Added
+
+- Alexa Media Player native announcements and optional TV text notifications.
+- Cook Control shows the age of probe readings and hides the ETA when readings are delayed. Settings has an optional warning when an active probe stops reporting.
+- Settings shows the dashboard and YAML package versions with a download link when they differ.
+
+### Fixed
+
+- Ready alerts fire once per cook. Probe-specific Snooze and Dismiss buttons expire when their notification is replaced or the cook ends.
+- Snooze and rest deadlines survive a Home Assistant restart. A pending reminder is checked once readings resume.
+- Configured TTS choices survive temporary device outages.
+
+### Upgrade
+
+Update the Dashboard in HACS, then replace `packages/inkbird_bbq.yaml` with the package attached to this release. Check the configuration and restart Home Assistant. See the [package upgrade instructions](https://github.com/remb0/inkbird-dashboard#upgrade-the-yaml-package).
+
 ## [1.4.3] — 2026-10-15
 
 ### Fixed
@@ -355,7 +373,8 @@ raw export of one person's dashboard to something installable.
 - Initial export of the working dashboard: Cook Control view, a Settings
   subview, two automations and a prose description of the helpers.
 
-[Unreleased]: https://github.com/remb0/inkbird-dashboard/compare/v1.4.3...HEAD
+[Unreleased]: https://github.com/remb0/inkbird-dashboard/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/remb0/inkbird-dashboard/compare/v1.4.3...v1.5.0
 [1.4.3]: https://github.com/remb0/inkbird-dashboard/compare/v1.4.2...v1.4.3
 [1.4.2]: https://github.com/remb0/inkbird-dashboard/compare/v1.4.1...v1.4.2
 [1.4.1]: https://github.com/remb0/inkbird-dashboard/compare/v1.4.0...v1.4.1

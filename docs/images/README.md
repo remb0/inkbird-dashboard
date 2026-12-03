@@ -5,10 +5,12 @@ The main README expects these files:
 | File | What to capture |
 |---|---|
 | `cook-control.png` | The full **Cook Control** view, ideally mid-cook so the probes show different states (one `heating`, one `close`, one `ready`) |
+| `cook-control-mobile.png` | **Cook Control** at a phone width with the reading age visible |
 | `probes.png` | The compact, model-aware **Probes** view |
 | `settings.png` | The **Settings** page |
+| `settings-notifications.png` | The **Alerts and announcements** settings for native Alexa and TV text notifications |
 
-These are screenshots *of* the dashboard. The images may show an older layout until fresh captures are added after a UI change.
+Release screenshots use an isolated Home Assistant instance with sample readings and device names.
 
 Handy: put a probe in a glass of hot water to get a non-`idle` reading without firing up the grill.
 

@@ -13,7 +13,7 @@
   <img alt="Home Assistant" src="https://img.shields.io/badge/Home%20Assistant-2024.10%2B-41BDF5?logo=homeassistant&logoColor=white">
   <img alt="HACS" src="https://img.shields.io/badge/HACS-custom%20repository-41BDF5?logo=homeassistantcommunitystore&logoColor=white">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-green">
-  <img alt="Version" src="https://img.shields.io/badge/version-1.4.3-orange">
+  <img alt="Version" src="https://img.shields.io/badge/version-1.5.0-orange">
 </p>
 
 <p align="center">
@@ -31,11 +31,19 @@
 <summary align="center">More screenshots</summary>
 
 <p align="center">
+  <img alt="Cook Control on a phone — probe cards and reading age" src="docs/images/cook-control-mobile.png">
+</p>
+
+<p align="center">
   <img alt="Probes — compact model-aware channel lists and history" src="docs/images/probes.png">
 </p>
 
 <p align="center">
   <img alt="Settings — device health, alerts, announcements and setup" src="docs/images/settings.png">
+</p>
+
+<p align="center">
+  <img alt="Settings — native Alexa and TV text notifications" src="docs/images/settings-notifications.png">
 </p>
 
 </details>
@@ -215,14 +223,11 @@ homeassistant:
   packages: !include_dir_named packages
 ```
 
-Check under **Developer Tools → YAML**, then restart Home Assistant. That one file creates every helper, the four status sensors, the four rate sensors, both scripts and all five automations.
+Check the configuration in Home Assistant's **YAML** tools and restart Home Assistant to load the package.
 
-<details>
-<summary>Prefer clicking things? Build the helpers through the UI instead</summary>
+#### Upgrade the YAML package
 
-Everything in the package can equally be built under **Settings → Devices & Services → Helpers**. [`docs/HELPERS.md`](docs/HELPERS.md) lists each entity with the exact fields to fill in.
-
-</details>
+In the dashboard's **Settings → Setup and credits**, compare the dashboard and YAML package versions. Use the package download from the [matching GitHub release](https://github.com/remb0/inkbird-dashboard/releases) and replace the old `inkbird_bbq.yaml` under `packages/`. If you edited the old file, back it up and carry over your local changes. Keep your existing helper entity IDs so Home Assistant can restore their values. Check the configuration, restart Home Assistant and confirm the two versions match.
 
 ### 5. Point notifications at your phone
 
