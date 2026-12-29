@@ -102,3 +102,4 @@ jobs:
               sys.exit('broken links:\n  ' + '\n  '.join(bad))
           print('ok')
           PY
+# Nulmeting voor de CI-vergelijking.
